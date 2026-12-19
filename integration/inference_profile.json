@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "name": "K7_FUSED_SENSITIVITY_V1",
+  "checkpoint_sha256": "576769aac8a2f690cbe3a13314e89fe75177100aa47347ba7bb83e12524b106a",
+  "inference_code_sha256": "2e1c6f91d8088678d2cd9237c67baa2e890169c1da16ba45bc4d17cf9850274a",
+  "context_enabled": false,
+  "thresholds": {
+    "fire": 0.9,
+    "smoke": 0.88
+  },
+  "selection_split": "val",
+  "training_performed": false,
+  "validation": "integration/checks/k7_runtime_validation/val.json",
+  "test": "integration/checks/k7_runtime_validation/test.json",
+  "sensitive_thresholds": {
+    "fire": 0.9,
+    "smoke": 0.84
+  }
+}

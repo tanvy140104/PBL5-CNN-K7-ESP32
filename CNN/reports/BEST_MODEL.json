@@ -1,0 +1,160 @@
+{
+  "run_id": "HF-014",
+  "checkpoint": "outputs/experiments/after12_manual_03/HF-014/best.pt",
+  "checkpoint_sha256": "20c539d0fc75e5d2182b3c5b59af4c9c019a678a085fdd16a663565429bbcdb4",
+  "ledger_sha256": "2d16ee352a06d971d527b3b09e6404d628dd2187bf6d16fc14379e226ccbdc88",
+  "epochs_used_after12": 24,
+  "stop_reason": "24 additional completed training epochs used; best result within this budget",
+  "selection_split": "val",
+  "selection_metric": "map_50_95",
+  "material_gain_threshold": 0.002,
+  "test_history_note": "Test was observed for earlier models; follow-up search used validation only.",
+  "selected_at": "2026-12-14T15:35:22+07:00",
+  "validation": {
+    "map_50": 0.7612471741036071,
+    "map_50_95": 0.40501660732974176,
+    "image_presence_accuracy": 0.8446153846153847,
+    "images": 1300,
+    "checkpoint_epoch": 4,
+    "checkpoint_sha256": "20c539d0fc75e5d2182b3c5b59af4c9c019a678a085fdd16a663565429bbcdb4",
+    "dataset_signature": "cc8f31bb0acbc2d2f62798e7cf61687292badfb5f2fdfc8441a5980d79d6bf5c",
+    "split": "val",
+    "partial_evaluation": false,
+    "image_presence_balanced_accuracy": 0.8140841525459989,
+    "macro_precision": 0.5619792432812676,
+    "macro_recall": 0.8000718648335243,
+    "macro_f1": 0.6599915738173454,
+    "per_class": {
+      "fire": {
+        "ground_truth_boxes": 963,
+        "map_50": 0.8709308483263379,
+        "map_50_95": 0.504904691889721
+      },
+      "smoke": {
+        "ground_truth_boxes": 617,
+        "map_50": 0.6515634998808761,
+        "map_50_95": 0.3051285227697625
+      }
+    },
+    "operating_point": {
+      "iou_threshold": 0.5,
+      "per_class": {
+        "fire": {
+          "confidence_threshold": 0.5,
+          "tp": 862,
+          "fp": 465,
+          "fn": 101,
+          "precision": 0.6495855312735493,
+          "recall": 0.8951194184839044,
+          "f1": 0.7528384279475983
+        },
+        "smoke": {
+          "confidence_threshold": 0.5,
+          "tp": 435,
+          "fp": 482,
+          "fn": 182,
+          "precision": 0.4743729552889858,
+          "recall": 0.7050243111831442,
+          "f1": 0.5671447196870926
+        }
+      },
+      "macro_precision": 0.5619792432812676,
+      "macro_recall": 0.8000718648335243,
+      "macro_f1": 0.6599915738173454,
+      "micro_precision": 0.5779857397504456,
+      "micro_recall": 0.8208860759493671,
+      "micro_f1": 0.678347280334728
+    }
+  },
+  "test_pending": false,
+  "test": {
+    "map_50": 0.661453079857493,
+    "map_50_95": 0.32411313418944804,
+    "image_presence_accuracy": 0.7438461538461538,
+    "images": 1300,
+    "checkpoint_epoch": 4,
+    "checkpoint_sha256": "20c539d0fc75e5d2182b3c5b59af4c9c019a678a085fdd16a663565429bbcdb4",
+    "dataset_signature": "d52990442e8e3afd4766802cb58970249f4059bf711c0df37d7602d8d6e682f1",
+    "split": "test",
+    "partial_evaluation": false,
+    "image_presence_balanced_accuracy": 0.6867761784172517,
+    "macro_precision": 0.5414091226068214,
+    "macro_recall": 0.6841147640983571,
+    "macro_f1": 0.6034687496595527,
+    "per_class": {
+      "fire": {
+        "ground_truth_boxes": 897,
+        "map_50": 0.7474159650322943,
+        "map_50_95": 0.39446725450411785
+      },
+      "smoke": {
+        "ground_truth_boxes": 689,
+        "map_50": 0.5754901946826917,
+        "map_50_95": 0.2537590138747782
+      }
+    },
+    "operating_point": {
+      "iou_threshold": 0.5,
+      "per_class": {
+        "fire": {
+          "confidence_threshold": 0.5,
+          "tp": 674,
+          "fp": 382,
+          "fn": 223,
+          "precision": 0.6382575757575758,
+          "recall": 0.7513935340022296,
+          "f1": 0.6902201740911418
+        },
+        "smoke": {
+          "confidence_threshold": 0.5,
+          "tp": 425,
+          "fp": 531,
+          "fn": 264,
+          "precision": 0.4445606694560669,
+          "recall": 0.6168359941944848,
+          "f1": 0.5167173252279635
+        }
+      },
+      "macro_precision": 0.5414091226068214,
+      "macro_recall": 0.6841147640983571,
+      "macro_f1": 0.6034687496595527,
+      "micro_precision": 0.5462226640159046,
+      "micro_recall": 0.692938209331652,
+      "micro_f1": 0.6108949416342413
+    }
+  },
+  "test_evaluation_reused": false,
+  "config": {
+    "architecture": "CNN_K7_FasterRCNN_v1",
+    "dataset": "HomeFire",
+    "seed": 42,
+    "epochs": 4,
+    "batch_size": 1,
+    "workers": 0,
+    "min_size": 384,
+    "max_size": 640,
+    "learning_rate": 5e-06,
+    "weight_decay": 0.0001,
+    "scheduler_step": 2,
+    "scheduler_gamma": 0.5,
+    "patience": 3,
+    "horizontal_flip_probability": 0.5,
+    "pretrained": false,
+    "checkpoint_metric": "val_map_50_95",
+    "yolo_classes": {
+      "0": "fire",
+      "1": "smoke"
+    },
+    "smoke_sampling_multiplier": 1.5,
+    "gradient_accumulation_steps": 1,
+    "freeze_bn_stats": true,
+    "rpn_pre_nms_top_n_test": 2000,
+    "rpn_post_nms_top_n_test": 1000,
+    "evaluate_initialization": true,
+    "smoke_test": false,
+    "box_reg_loss_weight": 1.5
+  },
+  "calibration": "outputs/experiments/after12_manual_03/HF-014/calibration.json",
+  "final_report": "reports/BAO_CAO_CUOI_CUNG.md",
+  "fork_note": "Integration development copy. Metrics and model weights are the original HF-014 baseline, not new integration results."
+}

@@ -1,0 +1,5 @@
+__pycache__/
+checks/pbl5_ai_browser_*/
+checks/browser_chrome.log
+data/
+.pio-core/

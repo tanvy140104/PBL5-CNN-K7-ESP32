@@ -1,0 +1,35 @@
+﻿{
+  "round_id": "round1_20261214",
+  "source_run": "outputs/homefire_k7_tuned_v2",
+  "control_id": "HF-003",
+  "selection_metric": "validation_map_50_95",
+  "min_delta": 0.002,
+  "inference_trials": [
+    {
+      "id": "HF-005",
+      "title": "Ablation NMS 0,35",
+      "reason": "Validation V2 còn nhiều hộp FP. NMS chặt hơn có thể giảm các hộp trùng, nhưng cũng có thể loại nhầm hộp đúng; cần đo thực tế.",
+      "overrides": {"box_nms_thresh": 0.35}
+    },
+    {
+      "id": "HF-006",
+      "title": "Ablation ảnh 448/768",
+      "reason": "Kiểm tra riêng ảnh hưởng tăng vừa độ phân giải với trọng số V2 đã học tốt hơn, không đồng thời đổi sampler hoặc optimizer như lượt V1.",
+      "overrides": {"min_size": 448, "max_size": 768}
+    },
+    {
+      "id": "HF-007",
+      "title": "Ablation giới hạn 500 proposal",
+      "reason": "Kiểm tra có thể giảm chi phí ROI và báo nhầm mà vẫn giữ mAP sau khi RPN đã được fine-tune; thời gian eval được ghi nhưng không coi là FPS thuần.",
+      "overrides": {"rpn_post_nms_top_n_test": 500}
+    }
+  ],
+  "continuation": {
+    "id": "HF-008",
+    "title": "Tiếp tục tối đa 6 epoch từ V2, giữ optimizer và RNG",
+    "reason": "mAP validation V2 vẫn tăng đến epoch 6. Thử tiếp tục thêm với scheduler hiện tại để kiểm tra liệu còn cải thiện; giữ BatchNorm frozen và cơ chế lấy mẫu đã có hiệu quả.",
+    "extra_epochs": 6
+  },
+  "final_test_policy": "Chỉ đánh giá test cho ứng viên được chọn bằng validation sau khi kết thúc tìm kiếm; không dùng test để chọn tham số.",
+  "resource_limit": "Một job GPU tại một thời điểm; tối đa 3 lượt ablation inference và 6 epoch bổ sung, có early stopping."
+}

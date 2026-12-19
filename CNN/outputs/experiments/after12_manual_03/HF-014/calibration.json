@@ -1,0 +1,16 @@
+{
+  "source_split": "val",
+  "partial_evaluation": false,
+  "objective": "Per-class bounding-box F1 at IoU 0.50 on validation; grid 0.01..0.95",
+  "checkpoint": "D:\\CNN\\outputs\\experiments\\after12_manual_03\\HF-014\\best.pt",
+  "checkpoint_sha256": "20c539d0fc75e5d2182b3c5b59af4c9c019a678a085fdd16a663565429bbcdb4",
+  "dataset_signature": "cc8f31bb0acbc2d2f62798e7cf61687292badfb5f2fdfc8441a5980d79d6bf5c",
+  "yolo_classes": {
+    "0": "fire",
+    "1": "smoke"
+  },
+  "thresholds": {
+    "fire": 0.88,
+    "smoke": 0.8
+  }
+}

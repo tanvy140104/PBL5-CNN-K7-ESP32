@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "kind": "custom_k7_context_fpn",
+  "run_id": "K7_FPN_20261219_015200",
+  "checkpoint": "CNN/outputs/improvement/K7_FPN_20261219_015200/best_qualified.pt",
+  "checkpoint_sha256": "576769aac8a2f690cbe3a13314e89fe75177100aa47347ba7bb83e12524b106a",
+  "calibration": "CNN/outputs/improvement/K7_FPN_20261219_015200/calibration.json",
+  "decision": "CNN/outputs/improvement/K7_FPN_20261219_015200/decision.json",
+  "selection_split": "val",
+  "test_evaluation_complete": true,
+  "pretrained": false,
+  "baseline_checkpoint_sha256": "20c539d0fc75e5d2182b3c5b59af4c9c019a678a085fdd16a663565429bbcdb4",
+  "model_code_sha256": "fad0f1361b56abf2e1e8556457af763ffad35b0b4bb6935f1b31f1aa37ef31aa"
+}

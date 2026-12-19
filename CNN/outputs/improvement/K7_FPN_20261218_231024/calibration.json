@@ -1,0 +1,16 @@
+{
+  "source_split": "val",
+  "partial_evaluation": false,
+  "objective": "Constrained per-class F1 on full validation; precision/recall floors fixed before training",
+  "checkpoint": "D:\\PBL5_TICH_HOP_MOI\\CNN\\outputs\\improvement\\K7_FPN_20261218_231024\\best_qualified.pt",
+  "checkpoint_sha256": "a14f5b768da36beb2fc24a88788f22073f69b7504405c183117acf0f5c7124bf",
+  "dataset_signature": "cc8f31bb0acbc2d2f62798e7cf61687292badfb5f2fdfc8441a5980d79d6bf5c",
+  "yolo_classes": {
+    "0": "fire",
+    "1": "smoke"
+  },
+  "thresholds": {
+    "fire": 0.92,
+    "smoke": 0.88
+  }
+}

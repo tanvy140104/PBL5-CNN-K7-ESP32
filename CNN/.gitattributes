@@ -1,0 +1,8 @@
+# Preserve exact bytes: experiment snapshots and firmware provenance use SHA-256.
+# Text diffs remain enabled; only automatic line-ending conversion is disabled.
+* -text
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.zip binary

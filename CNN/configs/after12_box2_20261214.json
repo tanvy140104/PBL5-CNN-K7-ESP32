@@ -1,0 +1,46 @@
+﻿{
+    "round_id":  "after12_box2_20261214",
+    "source_id":  "HF-008",
+    "source_checkpoint":  "outputs/experiments/round1_20261214/HF-008/best.pt",
+    "source_checkpoint_sha256":  "5225e5eff76143faa35e80f1e0d23956a4c3e115a89ad9743fa941fa2db7430a",
+    "runner_sha256":  "ac0df0272ba03cf9544acb7744e41231992ccd3f1bc9040380d0238a238b3a1c",
+    "hypothesis":  "HF-008 validation diagnosis: extent/partial-overlap groups account for 284/471 fire FP and 276/402 smoke FP at confidence=0.5, IoU=0.5. Test whether ROI box-regression coefficient 2 improves strict-IoU AP relative to coefficient 1 with identical warm restart. This is a hypothesis; annotation extent differences and shared-backbone gradients can limit or reverse the effect.",
+    "evidence":  "reports/error_analysis/hf008_validation_extent/error_summary.json",
+    "evidence_sha256":  "290dba4ea6dce33283fc5b29bf0fdded98aa73b9d9fe78a6121d72a1f62854d5",
+    "primary_metric":  "map_50_95",
+    "min_delta":  0.002,
+    "max_epoch_cost":  8,
+    "test_policy":  "Validation only until search-wide stopping rule reached; never test each arm.",
+    "arms":  [
+                 {
+                     "title":  "Paired control: fresh AdamW, original ROI box loss",
+                     "overrides":  {
+                                       "box_reg_loss_weight":  1,
+                                       "epochs":  4,
+                                       "scheduler_step":  2,
+                                       "scheduler_gamma":  0.5,
+                                       "evaluate_initialization":  true,
+                                       "freeze_bn_stats":  true,
+                                       "patience":  3,
+                                       "learning_rate":  5E-06,
+                                       "seed":  42
+                                   },
+                     "id":  "HF-009"
+                 },
+                 {
+                     "title":  "Paired treatment: ROI box loss coefficient 2",
+                     "overrides":  {
+                                       "box_reg_loss_weight":  2,
+                                       "epochs":  4,
+                                       "scheduler_step":  2,
+                                       "scheduler_gamma":  0.5,
+                                       "evaluate_initialization":  true,
+                                       "freeze_bn_stats":  true,
+                                       "patience":  3,
+                                       "learning_rate":  5E-06,
+                                       "seed":  42
+                                   },
+                     "id":  "HF-010"
+                 }
+             ]
+}

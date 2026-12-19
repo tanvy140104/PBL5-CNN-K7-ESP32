@@ -1,0 +1,31 @@
+{
+  "architecture": "CNN_K7_FasterRCNN_v1",
+  "dataset": "HomeFire",
+  "seed": 42,
+  "epochs": 1,
+  "batch_size": 1,
+  "workers": 0,
+  "min_size": 384,
+  "max_size": 640,
+  "learning_rate": 2.5e-06,
+  "weight_decay": 0.0001,
+  "scheduler_step": 2,
+  "scheduler_gamma": 0.5,
+  "patience": 1,
+  "horizontal_flip_probability": 0.5,
+  "pretrained": false,
+  "checkpoint_metric": "val_map_50_95",
+  "yolo_classes": {
+    "0": "fire",
+    "1": "smoke"
+  },
+  "smoke_sampling_multiplier": 1.0,
+  "gradient_accumulation_steps": 1,
+  "freeze_bn_stats": true,
+  "rpn_pre_nms_top_n_test": 2000,
+  "rpn_post_nms_top_n_test": 1000,
+  "evaluate_initialization": false,
+  "smoke_test": false,
+  "box_reg_loss_weight": 1.5,
+  "background_sampling_multiplier": 8.0
+}

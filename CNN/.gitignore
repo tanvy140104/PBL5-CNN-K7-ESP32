@@ -1,0 +1,37 @@
+.venv/
+__pycache__/
+*.py[cod]
+HomeFire/
+HomeFire.zip
+outputs/
+/anh_thu.jpg
+
+tests/_tmp/
+
+# Local hardware credentials and build products
+**/secrets.h
+**/firebase-config.js
+**/.pio/
+**/.vscode/
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+*serviceAccount*.json
+*service-account*.json
+
+# Generated submission archives and local packaging/build cache
+submission/*.zip
+submission/*.bundle
+.submission-build/
+reports/**/_preview/
+
+# Public Git scope: source/configuration, tests, diagrams and the study guide.
+# Detailed experiment records and dataset indexes stay local.
+/manifests/
+/homefire_audit.json
+/reports/*
+!/reports/helpers/
+/submission/*
+!/submission/README.md

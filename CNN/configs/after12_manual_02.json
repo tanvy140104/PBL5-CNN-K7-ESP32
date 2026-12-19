@@ -1,0 +1,43 @@
+{
+  "round_id": "after12_manual_02",
+  "source_id": "HF-009",
+  "source_checkpoint": "outputs\\experiments\\after12_box2_20261214\\HF-009\\best.pt",
+  "source_checkpoint_sha256": "8e9a12f06bb620da4bf6173457e3b40c426ed30cb3b5638209ad91923309205a",
+  "runner_sha256": "ac0df0272ba03cf9544acb7744e41231992ccd3f1bc9040380d0238a238b3a1c",
+  "hypothesis": "User-run single-factor ROI regression-weight test 1 versus 0.5; identical source, seed and fresh AdamW schedule. No improvement claim before validation. This is a limited coefficient search, not exhaustive optimization.",
+  "primary_metric": "map_50_95",
+  "min_delta": 0.002,
+  "test_policy": "Validation only; test after final selection.",
+  "arms": [
+    {
+      "id": "HF-011",
+      "title": "Manual paired control",
+      "overrides": {
+        "epochs": 4,
+        "learning_rate": 5e-06,
+        "scheduler_step": 2,
+        "scheduler_gamma": 0.5,
+        "patience": 3,
+        "seed": 42,
+        "freeze_bn_stats": true,
+        "evaluate_initialization": true,
+        "box_reg_loss_weight": 1
+      }
+    },
+    {
+      "id": "HF-012",
+      "title": "Manual paired treatment weight=0.5",
+      "overrides": {
+        "epochs": 4,
+        "learning_rate": 5e-06,
+        "scheduler_step": 2,
+        "scheduler_gamma": 0.5,
+        "patience": 3,
+        "seed": 42,
+        "freeze_bn_stats": true,
+        "evaluate_initialization": true,
+        "box_reg_loss_weight": 0.5
+      }
+    }
+  ]
+}

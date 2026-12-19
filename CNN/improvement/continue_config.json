@@ -1,0 +1,38 @@
+{
+  "architecture": "CustomCNN_K7_ContextFPN_v2",
+  "run_id": "K7_FPN_CONTINUE",
+  "seed": 43,
+  "epochs": 8,
+  "patience": 3,
+  "max_wall_seconds": 9600,
+  "min_size": 448,
+  "max_size": 768,
+  "train_sizes": [
+    384,
+    448
+  ],
+  "batch_size": 2,
+  "workers": 0,
+  "base_lr": 2e-06,
+  "new_lr": 2e-05,
+  "weight_decay": 0.0001,
+  "box_reg_loss_weight": 1.5,
+  "freeze_bn_stats": true,
+  "freeze_original_backbone_epochs": 0,
+  "smoke_sampling_multiplier": 1.25,
+  "background_sampling_multiplier": 2.0,
+  "appearance_probability": 0.65,
+  "gradient_accumulation_steps": 1,
+  "rpn_pre_nms_top_n_train": 1000,
+  "rpn_post_nms_top_n_train": 300,
+  "rpn_pre_nms_top_n_test": 1500,
+  "rpn_post_nms_top_n_test": 750,
+  "validation_every_epoch": true,
+  "pretrained": false,
+  "yolo_classes": {
+    "0": "fire",
+    "1": "smoke"
+  },
+  "reference_run": "outputs/improvement/K7_FPN_20261218_231024",
+  "reference_checkpoint_sha256": "a14f5b768da36beb2fc24a88788f22073f69b7504405c183117acf0f5c7124bf"
+}

@@ -1,0 +1,161 @@
+{
+  "image_presence_accuracy": 0.8876923076923077,
+  "image_presence_balanced_accuracy": 0.799442633402859,
+  "image_presence_accuracy_definition": "Exact match of fire/smoke presence per image; localization is ignored. Not bounding-box accuracy.",
+  "image_presence_confusion": {
+    "labels": [
+      "none",
+      "fire",
+      "smoke",
+      "fire_and_smoke"
+    ],
+    "rows": "ground truth",
+    "columns": "prediction",
+    "matrix": [
+      [
+        18,
+        6,
+        7,
+        2
+      ],
+      [
+        10,
+        629,
+        4,
+        50
+      ],
+      [
+        10,
+        4,
+        339,
+        20
+      ],
+      [
+        0,
+        29,
+        4,
+        168
+      ]
+    ]
+  },
+  "detection_confusion": {
+    "labels": [
+      "fire",
+      "smoke",
+      "background"
+    ],
+    "rows": "ground truth",
+    "columns": "prediction",
+    "iou_threshold": 0.5,
+    "matching": "class-agnostic greedy IoU in descending score order; background/background undefined and stored as zero",
+    "matrix": [
+      [
+        886,
+        2,
+        75
+      ],
+      [
+        0,
+        511,
+        106
+      ],
+      [
+        372,
+        474,
+        0
+      ]
+    ]
+  },
+  "operating_point": {
+    "iou_threshold": 0.5,
+    "per_class": {
+      "fire": {
+        "confidence_threshold": 0.5,
+        "tp": 886,
+        "fp": 372,
+        "fn": 77,
+        "precision": 0.7042925278219396,
+        "recall": 0.9200415368639667,
+        "f1": 0.7978388113462405
+      },
+      "smoke": {
+        "confidence_threshold": 0.5,
+        "tp": 511,
+        "fp": 476,
+        "fn": 106,
+        "precision": 0.5177304964539007,
+        "recall": 0.8282009724473258,
+        "f1": 0.6371571072319202
+      }
+    },
+    "macro_precision": 0.6110115121379202,
+    "macro_recall": 0.8741212546556463,
+    "macro_f1": 0.7174979592890803,
+    "micro_precision": 0.622271714922049,
+    "micro_recall": 0.8841772151898735,
+    "micro_f1": 0.7304575163398693
+  },
+  "map_50": 0.8558003875251105,
+  "map_50_95": 0.47928637959447906,
+  "images": 1300,
+  "per_class": {
+    "fire": {
+      "ground_truth_boxes": 963,
+      "map_50": 0.9132809704857117,
+      "map_50_95": 0.5635282903126413
+    },
+    "smoke": {
+      "ground_truth_boxes": 617,
+      "map_50": 0.7983198045645092,
+      "map_50_95": 0.39504446887631695
+    }
+  },
+  "metric": "bbox AP; 101 recall points; IoU 0.50:0.05:0.95; maxDets=100; area=all; no crowd",
+  "operating_point_calibrated": {
+    "iou_threshold": 0.5,
+    "per_class": {
+      "fire": {
+        "confidence_threshold": 0.9,
+        "tp": 820,
+        "fp": 91,
+        "fn": 143,
+        "precision": 0.9001097694840834,
+        "recall": 0.8515057113187954,
+        "f1": 0.8751334044823906
+      },
+      "smoke": {
+        "confidence_threshold": 0.88,
+        "tp": 429,
+        "fp": 57,
+        "fn": 188,
+        "precision": 0.8827160493827161,
+        "recall": 0.6952998379254457,
+        "f1": 0.7778785131459656
+      }
+    },
+    "macro_precision": 0.8914129094333998,
+    "macro_recall": 0.7734027746221206,
+    "macro_f1": 0.8265059588141781,
+    "micro_precision": 0.8940586972083036,
+    "micro_recall": 0.790506329113924,
+    "micro_f1": 0.839099764863957
+  },
+  "selected_thresholds": {
+    "fire": 0.9,
+    "smoke": 0.88
+  },
+  "qualification_checks": {
+    "full_validation": true,
+    "map": true,
+    "fire_operating_point_feasible": true,
+    "fire_f1": true,
+    "smoke_operating_point_feasible": true,
+    "smoke_f1": true
+  },
+  "eligible": true,
+  "score": 0.8265059588141781,
+  "split": "val",
+  "epoch": 7,
+  "dataset_signature": "cc8f31bb0acbc2d2f62798e7cf61687292badfb5f2fdfc8441a5980d79d6bf5c",
+  "partial_evaluation": false
+}

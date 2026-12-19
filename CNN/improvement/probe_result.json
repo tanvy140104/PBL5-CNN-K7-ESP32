@@ -1,0 +1,10 @@
+{
+  "batch_size": 2,
+  "all_existing_tensors_migrated": true,
+  "new_tensor_count": 14,
+  "loss": 0.5375022888183594,
+  "finite_loss": true,
+  "CUDA_peak_MiB": 1005,
+  "first_training_step_seconds": 1.31,
+  "no_pretrained": true
+}

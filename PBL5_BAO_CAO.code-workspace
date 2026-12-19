@@ -1,0 +1,62 @@
+{
+  "folders": [
+    {
+      "name": "01 · Nhúng ESP32",
+      "path": "pbl5lan2/Fire_Alarm_Restore_v2/Fire_Alarm_Restore_v2"
+    },
+    {
+      "name": "02 · CNN K7 — Tấn Vỹ",
+      "path": "CNN"
+    },
+    {
+      "name": "03 · Web tích hợp",
+      "path": "integration"
+    },
+    {
+      "name": "04 · Công cụ dự án",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "python.defaultInterpreterPath": "${workspaceFolder:02 · CNN K7 — Tấn Vỹ}/.venv/Scripts/python.exe",
+    "terminal.integrated.cwd": "${workspaceFolder:04 · Công cụ dự án}",
+    "files.watcherExclude": {
+      "**/.venv/**": true,
+      "**/HomeFire/**": true,
+      "**/.pio/**": true,
+      "**/outputs/**": true
+    },
+    "files.exclude": {
+      "**/__pycache__": true,
+      "**/.venv": true,
+      "**/.pio": true,
+      "**/.pio-core": true,
+      "**/HomeFire.zip": true,
+      "CNN": true,
+      "pbl5lan2": true,
+      "integration": true,
+      "BASELINE_NGUON.json": true,
+      "DANH_SACH_TEP_SAO_CHEP.json": true,
+      "KIEM_TRA_SAN_SANG.json": true,
+      "KIEM_TRA_SAO_CHEP.json": true,
+      "DIEU_CHINH_DUONG_DAN.json": true,
+      "AGENTS.md": true
+    },
+    "search.exclude": {
+      "**/HomeFire/**": true,
+      "**/outputs/**": true,
+      "**/checks/**": true
+    }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Mở web báo cáo",
+        "type": "shell",
+        "command": "${workspaceFolder:04 · Công cụ dự án}/CHAY_WEB_DIEU_KHIEN.cmd",
+        "problemMatcher": []
+      }
+    ]
+  }
+}
