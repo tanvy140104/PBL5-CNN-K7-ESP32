@@ -8,6 +8,7 @@
   const smokeConfirmation = new window.CNNSmokeConfirmation();
   let rawInputURL = null;
   let lastFrameTime = null, lastInputBlob = null;
+  let hardwareStream = crypto.randomUUID();
   const names = {image:"ẢNH", video:"VIDEO", webcam:"WEBCAM LAPTOP"};
   const modeLabels = {ALARM:"PHÁT HIỆN LỬA", WARNING:"PHÁT HIỆN KHÓI", NO_DETECTION:"KHÔNG PHÁT HIỆN LỬA/KHÓI"};
 
@@ -20,7 +21,15 @@
     mode("UNKNOWN", reason);
     if (resultImage.getAttribute("src") && !el("aiTiming").textContent.includes("Kết quả cũ")) el("aiTiming").textContent += " · Kết quả cũ chỉ để xem lại.";
   }
+  function releaseHardware() {
+    const stream = hardwareStream;
+    hardwareStream = crypto.randomUUID();
+    // Invalidate in-flight predictions too. Firmware also expires the last frame locally.
+    void fetch('/api/cnn/stop', {method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({stream}), keepalive:true}).catch(() => {});
+  }
   function reset(reason = "CHƯA CÓ NGUỒN ẢNH") {
+    releaseHardware();
     smokeConfirmation.reset(); lastFrameTime = null; lastInputBlob = null;
     epoch += 1; source = ""; videoPending = false; lastResultAt = 0; pendingSince = 0;
     clearTimeout(timer); timer = null;
@@ -62,8 +71,14 @@
     el("aiTiming").textContent = `${model.run_id || "HF-014"} · ${model.device || "laptop"} · ${result.processing_ms} ms · ngưỡng lửa ${model.thresholds?.fire ?? model.threshold ?? 0.5} / khói ${model.thresholds?.smoke ?? 0.8} · ${result.width} × ${result.height}` + (frameTime === null ? " · Ảnh tĩnh" : ` · Khung nguồn tại ${frameTime.toFixed(2)} giây · Tổng ${result.client_elapsed_ms} ms · Trễ nguồn ${Math.max(0,video.currentTime-frameTime).toFixed(2)} giây`);
     mode(effectiveMode, waitingSmoke && !hasFire ? `${names[source]}: ỨNG VIÊN KHÓI ${smokeState.streak}/${smokeState.required} KHUNG · CHƯA XÁC NHẬN` : `${names[source]}: ${modeLabels[effectiveMode]}`);
     el("aiStatus").textContent = source === "image" ? "Đã phân tích ảnh tĩnh." : "Đang nhận diện " + (source === "webcam" ? "webcam laptop" : "video") + ".";
+    const alarm = result.hardware_alarm || {};
+    const ratio = (alarm.fireAreaPermille || 0) / 10;
+    el('aiHardwareStatus').textContent = `Vùng lửa ${ratio.toFixed(1)}% khung hình · ` +
+      (alarm.nearFire ? 'VÙNG LỬA LỚN: yêu cầu còi' : alarm.near_streak ? `Chờ xác nhận ${alarm.near_streak}/${alarm.required_frames} khung` : 'Chưa đạt ngưỡng còi theo kích thước') +
+      '. Ước lượng theo ảnh, không phải khoảng cách đo bằng mét.';
   }
   function cancelFrame() {
+    releaseHardware();
     smokeConfirmation.reset(); lastFrameTime = null;
     epoch += 1; clearTimeout(timer); timer = null; videoPending = false;
     if (request) request.abort(); request = null;
@@ -83,7 +98,7 @@
     const controller = new AbortController(); request = controller; pendingSince = Date.now();
     const timeout = setTimeout(() => controller.abort(), 45000);
     try {
-      const response = await fetch("/api/predict", {method:"POST", headers:{"Content-Type":"image/jpeg", "X-AI-Source":source, "X-AI-Sensitivity":el("aiSensitivity").value}, body:blob, signal:controller.signal});
+      const response = await fetch("/api/predict", {method:"POST", headers:{"Content-Type":"image/jpeg", "X-AI-Source":source, "X-AI-Stream":hardwareStream, "X-AI-Sensitivity":el("aiSensitivity").value}, body:blob, signal:controller.signal});
       const result = await response.json();
       if (tag !== epoch) return;
       if (!response.ok) throw new Error(result.error || "Không xử lý được khung hình.");
@@ -106,7 +121,7 @@
       const blob = await jpeg(video);
       await infer(blob, tag, frameTime, capturedAt);
     } catch (error) {
-      if (tag === epoch) { smokeConfirmation.reset(); mode("UNKNOWN", "CNN CHƯA CÓ KẾT QUẢ MỚI"); el("aiStatus").textContent = "Không xử lý được: " + (error.name === "AbortError" ? "đã hết thời gian chờ CNN." : error.message); }
+      if (tag === epoch) { releaseHardware(); smokeConfirmation.reset(); mode("UNKNOWN", "CNN CHƯA CÓ KẾT QUẢ MỚI"); el("aiStatus").textContent = "Không xử lý được: " + (error.name === "AbortError" ? "đã hết thời gian chờ CNN." : error.message); }
     } finally {
       if (tag === epoch) { videoPending = false; timer = setTimeout(() => loop(tag), Math.max(10, 100 - (Date.now() - started))); }
     }
@@ -165,7 +180,7 @@
     clearTimeout(timer); void loop(epoch);
   });
   video.addEventListener("pause", () => { if (["video","webcam"].includes(source)) { cancelFrame(); historical(video.ended ? "VIDEO ĐÃ KẾT THÚC" : "VIDEO / WEBCAM ĐANG TẠM DỪNG"); } });
-  video.addEventListener("ended", () => { if (source === "video") historical("VIDEO ĐÃ KẾT THÚC"); });
+  video.addEventListener("ended", () => { if (source === "video") { releaseHardware(); historical("VIDEO ĐÃ KẾT THÚC"); } });
   video.addEventListener("seeking", () => { if (source === "video") { cancelFrame(); historical("ĐANG CHUYỂN VỊ TRÍ VIDEO…"); } });
   video.addEventListener("seeked", () => { if (source === "video" && !video.paused) void loop(epoch); });
   el("aiSensitivity").onchange = async () => {

@@ -13,6 +13,7 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <esp_system.h>
+#include "cnn_alarm_policy.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -106,6 +107,7 @@
 #define FIREBASE_PATH         "/sensor_logs/latest"
 #define FIREBASE_UPLOAD_EVERY 5
 #define FIREBASE_COMMAND_PATH "/commands"
+#define FIREBASE_CNN_PATH     "/cnn_alarm/latest"
 #define COMMAND_POLL_MS       500
 
 /* =========================
@@ -168,6 +170,7 @@ typedef struct
   int servoAngleValue;
   bool servoHold;
   int servoDirection;
+  CnnAlarmFrame cnn;
 } SystemState_t;
 
 /* =========================
@@ -225,7 +228,8 @@ SystemState_t gState = {
   .pump = false,
   .servoAngleValue = SERVO_MIN_ANGLE,
   .servoHold = false,
-  .servoDirection = 1
+  .servoDirection = 1,
+  .cnn = {}
 };
 
 volatile bool rgbBlinkState = true;
@@ -234,6 +238,7 @@ volatile uint32_t serialPublishCounter = 0;
 String lastProcessedCmdId = "";
 String lastCommandStatus = "NONE";
 String integrationBootId = "";
+String lastCnnEventId = "";
 uint32_t telemetrySequence = 0;
 volatile bool cmdPumpOverrideEnabled = false;
 volatile bool cmdPumpOverrideValue = false;
@@ -254,6 +259,7 @@ int   lastFlameState = -1;
 int   lastFlameAO = -1;
 int   lastGasAO = -1;
 int   lastSystemMode = -1;
+int   lastCnnDisplay = -1;
 int   lastBuzzer = -1;
 int   lastLed = -1;
 int   lastPump = -1;
@@ -390,6 +396,7 @@ void clearAllAlarmStates()
   gState.buzzer = false;
   gState.pump = false;
   gState.rgb = false;
+  gState.cnn = {};
   unlockState();
 
   xEventGroupClearBits(
@@ -562,6 +569,14 @@ bool uploadToFirebaseLatest()
   payload += "\"mode\":\"" + getModeString() + "\",";
   payload += "\"updatedAt\":" + String(nowMs) + ",";
   payload += "\"integrationVersion\":2,";
+  const bool cnnActive = cnnFrameActive(s.cnn, nowMs);
+  payload += "\"cnnAlarmSupported\":true,";
+  payload += "\"cnnActive\":" + String(cnnActive ? "true" : "false") + ",";
+  payload += "\"cnnFire\":" + String(cnnActive && s.cnn.fire ? "true" : "false") + ",";
+  payload += "\"cnnSmoke\":" + String(cnnActive && s.cnn.smoke ? "true" : "false") + ",";
+  payload += "\"cnnNearFire\":" + String(cnnActive && s.cnn.nearFire ? "true" : "false") + ",";
+  payload += "\"cnnFireAreaPermille\":" + String(cnnActive ? s.cnn.fireAreaPermille : 0) + ",";
+  payload += "\"cnnEventId\":" + jsonQuote(lastCnnEventId.c_str()) + ",";
   payload += "\"bootId\":" + jsonQuote(integrationBootId.c_str()) + ",";
   payload += "\"sequence\":" + String(++telemetrySequence) + ",";
   payload += "\"lastSeen\":{\".sv\":\"timestamp\"},";
@@ -612,11 +627,14 @@ bool jsonTryGetBool(const String &json, const char *key, bool *outValue)
   if (colon < 0) return false;
   int start = colon + 1;
   while (start < (int)json.length() && isspace((unsigned char)json[start])) ++start;
-  if (json.substring(start, start + 4) == "true") {
+  int end = start;
+  while (end < (int)json.length() && !isspace((unsigned char)json[end]) && json[end] != ',' && json[end] != '}') ++end;
+  const String token = json.substring(start, end);
+  if (token == "true") {
     *outValue = true;
     return true;
   }
-  if (json.substring(start, start + 5) == "false") {
+  if (token == "false") {
     *outValue = false;
     return true;
   }
@@ -670,6 +688,49 @@ bool jsonTryGetUint32(const String &json, const char *key, uint32_t *value)
   if (end >= (int)json.length() || (json[end] != ',' && json[end] != '}')) return false;
   *value = (uint32_t)number;
   return true;
+}
+
+void applyCnnAlarm(const String &payload)
+{
+  // Dedicated CNN channel. It never sets the pump or the native sensor alarm bits.
+  const String eventId = jsonGetString(payload, "eventId");
+  uint32_t schema = 0, area = 0;
+  CnnAlarmFrame frame = {};
+  if (eventId.length() == 0 || eventId.length() > 64 || eventId == lastCnnEventId ||
+      jsonGetString(payload, "publisher") != "CNN_K7" ||
+      jsonGetString(payload, "targetBootId") != integrationBootId ||
+      !jsonTryGetUint32(payload, "schemaVersion", &schema) || schema != 1 ||
+      !jsonTryGetUint32(payload, "expiresAtUptime", &frame.expiresAt) ||
+      !jsonTryGetUint32(payload, "fireAreaPermille", &area) || area > 1000 ||
+      !jsonTryGetBool(payload, "active", &frame.active) ||
+      !jsonTryGetBool(payload, "fire", &frame.fire) ||
+      !jsonTryGetBool(payload, "smoke", &frame.smoke) ||
+      !jsonTryGetBool(payload, "nearFire", &frame.nearFire)) return;
+  frame.fireAreaPermille = (uint16_t)area;
+  if (!cnnFrameValid(frame, millis())) return;
+  lockState();
+  gState.cnn = frame;
+  unlockState();
+  lastCnnEventId = eventId;
+  Serial.printf("[CNN] active=%d fire=%d smoke=%d near=%d area=%u/1000\n",
+                frame.active, frame.fire, frame.smoke, frame.nearFire, frame.fireAreaPermille);
+  requestUiUpdate();
+}
+
+void pollCnnAlarm()
+{
+  // Called only while mutexFirebaseHttp is held and Firebase auth is ready.
+  HTTPClient http;
+  WiFiClientSecure client;
+  client.setInsecure();
+  const String url = String("https://") + FIREBASE_HOST + FIREBASE_CNN_PATH + ".json?auth=" + firebaseIdToken;
+  if (http.begin(client, url)) {
+    http.setTimeout(2500);
+    const int code = http.GET();
+    if (code >= 200 && code < 300) applyCnnAlarm(http.getString());
+    else Serial.printf("[CNN] GET failed HTTP=%d\n", code);
+    http.end();
+  }
 }
 
 void applyFirebaseCommand(const String &payload)
@@ -908,6 +969,15 @@ void drawBigBadge(int mode)
   } else if (mode == MODE_WARNING) {
     badgeColor = COLOR_WARN_BG;
     text = "WARNING";
+  } else if (mode == 100) {
+    badgeColor = COLOR_ALARM_BG;
+    text = "CNN FIRE";
+  } else if (mode == 101) {
+    badgeColor = COLOR_ALARM_BG;
+    text = "CNN FIRE NEAR*";
+  } else if (mode == 102) {
+    badgeColor = COLOR_WARN_BG;
+    text = "CNN SMOKE";
   } else {
     badgeColor = COLOR_SAFE_BG;
     text = "SAFE";
@@ -931,9 +1001,9 @@ void drawStaticUI()
 
   tft.fillRoundRect(10, 8, 300, 24, 10, COLOR_HEADER);
   tft.setTextColor(COLOR_TEXT);
-  tft.setTextSize(2);
-  tft.setCursor(76, 13);
-  tft.print("SMART FIRE ALARM");
+  tft.setTextSize(1);
+  tft.setCursor(14, 12);
+  tft.print("SMART FIRE ALARM | CNN K7");
 
   tft.fillRoundRect(8, 38, 304, 30, 12, COLOR_CARD2);
   tft.drawRoundRect(8, 38, 304, 30, 12, COLOR_BORDER);
@@ -956,6 +1026,32 @@ void updateTFT()
   if (!copyState(&s)) return;
 
   int systemMode = (int)getSystemMode();
+  const bool cnnActive = cnnFrameActive(s.cnn, millis());
+  if (systemMode == MODE_SAFE && cnnActive) {
+    if (s.cnn.nearFire) systemMode = 101;
+    else if (s.cnn.fire) systemMode = 100;
+    else if (s.cnn.smoke) systemMode = 102;
+  }
+  const int cnnDisplay = cnnActive ? 10000 + (int)s.cnn.fire * 2000 + (int)s.cnn.smoke * 4000 +
+                                   (int)s.cnn.nearFire * 8000 + s.cnn.fireAreaPermille : 0;
+  if (cnnDisplay != lastCnnDisplay) {
+    tft.fillRect(14, 22, 292, 9, COLOR_HEADER);
+    tft.setTextSize(1);
+    tft.setTextColor(!cnnActive ? COLOR_LABEL : s.cnn.fire ? COLOR_ALARM_BG : s.cnn.smoke ? COLOR_WARN_BG : COLOR_TEXT);
+    tft.setCursor(14, 22);
+    if (!cnnActive) tft.print("CNN: NO NEW FRAME");
+    else {
+      tft.print(s.cnn.fire ? "CNN:FIRE" : "CNN:");
+      if (s.cnn.smoke) tft.print(s.cnn.fire ? "+SMOKE" : "SMOKE");
+      if (!s.cnn.fire && !s.cnn.smoke) tft.print("NO FIRE/SMOKE");
+      if (s.cnn.fire) {
+        tft.print(" AREA:");
+        tft.print(s.cnn.fireAreaPermille / 10.0f, 1);
+        tft.print(s.cnn.nearFire ? "% *SIZE EST" : "%");
+      }
+    }
+    lastCnnDisplay = cnnDisplay;
+  }
 
   if (systemMode != lastSystemMode) {
     drawBigBadge(systemMode);
@@ -1309,6 +1405,16 @@ void TaskAlarmControl(void *pvParameters)
   while (1)
   {
     SystemMode mode = getSystemMode();
+    SystemState_t snapshot;
+    const bool copied = copyState(&snapshot);
+    const bool cnnBuzzer = copied && cnnBuzzerRequested(snapshot.cnn, millis(), mode == MODE_RESET);
+    if (copied && snapshot.cnn.active && !cnnFrameActive(snapshot.cnn, millis())) {
+      lockState();
+      // Do not clear a newer frame received after the snapshot.
+      if (gState.cnn.expiresAt == snapshot.cnn.expiresAt) gState.cnn = {};
+      unlockState();
+      requestUiUpdate();
+    }
 
     // Chỉ cho phép override từ web khi hệ thống đang SAFE.
     // Khi đã vào WARNING / ALARM / MANUAL / RESET thì ưu tiên logic hệ thống.
@@ -1319,7 +1425,9 @@ void TaskAlarmControl(void *pvParameters)
         setPump(false);
       }
 
-      if (cmdBuzzerOverrideEnabled) {
+      if (cnnBuzzer) {
+        setBuzzer(true);
+      } else if (cmdBuzzerOverrideEnabled) {
         setBuzzer(cmdBuzzerOverrideValue);
       } else {
         setBuzzer(false);
@@ -1416,7 +1524,11 @@ void TaskSerialMonitor(void *pvParameters)
       Serial.print(" RGB=");    Serial.print(s.rgb);
       Serial.print(" Manual="); Serial.print(s.manual);
       Serial.print(" Reset=");  Serial.print(s.reset);
-      Serial.print(" Servo=");  Serial.println(s.servoAngleValue);
+      Serial.print(" Servo=");  Serial.print(s.servoAngleValue);
+      const bool cnnActive = cnnFrameActive(s.cnn, millis());
+      Serial.printf(" CNN=%d FireAI=%d SmokeAI=%d NearAI=%d AreaAI=%u\n", cnnActive,
+                    cnnActive && s.cnn.fire, cnnActive && s.cnn.smoke,
+                    cnnActive && s.cnn.nearFire, cnnActive ? s.cnn.fireAreaPermille : 0);
 
       serialPublishCounter++;
       if (serialPublishCounter >= FIREBASE_UPLOAD_EVERY) {
@@ -1467,6 +1579,7 @@ void TaskFirebaseCommand(void *pvParameters)
 
     if (mutexFirebaseHttp && xSemaphoreTake(mutexFirebaseHttp, pdMS_TO_TICKS(2000)) == pdTRUE) {
       if (ensureFirebaseAuthToken()) {
+        pollCnnAlarm();
         HTTPClient http;
         WiFiClientSecure client;
         String url = String("https://") + FIREBASE_HOST + FIREBASE_COMMAND_PATH + ".json?auth=" + firebaseIdToken;

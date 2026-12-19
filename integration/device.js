@@ -14,7 +14,7 @@
   el("logoutBtn").classList.add("hidden");
   document.querySelector(".subtitle").textContent = "ESP32 · Camera AI";
   document.querySelector(".hero-main .eyebrow").textContent = "Cảnh báo chung";
-  document.querySelector(".hero-note").textContent = "Theo dõi đồng thời cảm biến ESP32 và AI. Cảnh báo AI hiển thị trên web; các đầu ra hoạt động theo lệnh và logic của ESP32.";
+  document.querySelector(".hero-note").textContent = "Theo dõi cảm biến ESP32 và CNN K7. CNN báo lửa/khói trên TFT; vùng lửa lớn có thể kích còi theo tỷ lệ trong ảnh. Bơm hoạt động theo logic cảm biến và điều khiển ESP32.";
   document.querySelectorAll(".hero-side .eyebrow")[1].textContent = "Kết nối ESP32";
   document.querySelector(".control-card .section-hint").textContent = "ESP32";
   document.querySelector(".control-card .footer-note").textContent = "Bơm/còi riêng khả dụng ở chế độ SAFE.";
@@ -35,8 +35,9 @@
     const jetson = state.jetson || {};
     const jetsonFire = jetson.online && ["FIRE", "FIRE_SMOKE"].includes(jetson.status);
     const jetsonSmoke = jetson.online && ["SMOKE", "FIRE_SMOKE"].includes(jetson.status);
-    const cnnFire = !!el("aiPanel") && localAI.mode === "ALARM";
-    const cnnSmoke = !!el("aiPanel") && localAI.mode === "WARNING";
+    const cnnOnESP = state.online && state.sensor?.cnnActive;
+    const cnnFire = (!!el("aiPanel") && localAI.mode === "ALARM") || (cnnOnESP && state.sensor.cnnFire);
+    const cnnSmoke = (!!el("aiPanel") && localAI.mode === "WARNING") || (cnnOnESP && state.sensor.cnnSmoke);
     const cnnSource = localAI.source === "image" ? "ẢNH" : localAI.source === "video" ? "VIDEO" : "WEBCAM";
     const aiAlarm = jetsonFire || cnnFire;
     const warning = sensorMode === "WARNING" || jetsonSmoke || cnnSmoke;
@@ -74,6 +75,16 @@
     const pct = v => typeof v === "number" ? (100*v).toFixed(1) + "%" : "—";
     el("jetsonDetails").textContent = `Lửa: ${pct(jd.fireConf)} · Khói: ${pct(jd.smokeConf)} · FPS: ${jd.fps ?? "—"} · Cập nhật: ${jd.updatedAt ? new Date(jd.updatedAt).toLocaleString("vi-VN") : "—"}${j.online ? "" : " (chưa có dữ liệu mới)"}`;
     const data = state.sensor || {};
+    if (el('aiHardwareConnection')) {
+      const bridge = state.cnn_alarm || {};
+      const messages = {idle:'Chưa có khung CNN để gửi.', queued:'Đang gửi cảnh báo CNN đến ESP.',
+        sent:'Đã gửi kết quả CNN qua Firebase.', stopped:'Đã dừng gửi cảnh báo CNN.',
+        disconnected:'Kết nối ESP32 để nhận cảnh báo CNN trên TFT/còi.',
+        firmware_update_required:'ESP cần firmware hỗ trợ cảnh báo CNN.', error:bridge.error || 'Chưa gửi được cảnh báo CNN.'};
+      el('aiHardwareConnection').textContent = messages[bridge.status] || messages.idle;
+      if (state.online && data.cnnActive) el('aiHardwareConnection').textContent +=
+        ` ESP đang nhận CNN: ${data.cnnFire ? 'LỬA' : ''}${data.cnnFire && data.cnnSmoke ? ' + ' : ''}${data.cnnSmoke ? 'KHÓI' : ''}${!data.cnnFire && !data.cnnSmoke ? 'không phát hiện lửa/khói' : ''}${data.cnnNearFire ? ' · VÙNG LỬA LỚN / yêu cầu còi' : ''}.`;
+    }
     const source = state.connection === "mock" ? "MÔ PHỎNG ESP32" : state.connection === "firebase" ? "ESP32 / Firebase" : "Chưa kết nối ESP32";
     el("userInfo").textContent = source;
     document.querySelector(".hero-indicator").textContent = el("aiPanel") ? "CNN K7 · Jetson" : "Jetson";
@@ -115,6 +126,7 @@
       notice += " Lệnh: " + (labels[state.last_command.status] || state.last_command.status) + ".";
       if (state.last_command.delivery_uncertain && state.last_command.status === "PENDING") notice += " Chưa xác nhận gửi lệnh.";
     }
+    if (state.online && data.cnnActive && data.cnnNearFire) notice += ' CNN đang yêu cầu còi vì vùng lửa lớn; nút Reset trên ESP được ưu tiên.';
     el("controlNotice").textContent = notice;
     el("controlNotice").classList.toggle("unlocked", Boolean(state.can_command));
     if (state.error) el("espMessage").textContent = state.error;

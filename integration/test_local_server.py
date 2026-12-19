@@ -13,7 +13,7 @@ class FakeDetector:
     def infer(self, data, sensitivity="balanced"):
         if data != b'valid-test-image':
             raise ValueError('Invalid image')
-        return {'mode': 'NO_DETECTION', 'detections': [],'sensitivity':sensitivity}
+        return {'mode': 'NO_DETECTION', 'detections': [], 'width': 100, 'height': 100, 'sensitivity':sensitivity}
 
 
 class LocalContractTests(unittest.TestCase):

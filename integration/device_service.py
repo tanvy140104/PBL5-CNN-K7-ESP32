@@ -15,7 +15,8 @@ from pathlib import Path
 SENSOR_KEYS = ('mode', 'updatedAt', 'bootId', 'sequence', 'lastSeen', 'lastCmdId', 'lastCmdStatus',
                'flameDO', 'flameAO', 'mq2AO', 'tempC', 'humi', 'dhtOk', 'fire', 'gas',
                'tempHigh', 'humiLow', 'manualBtn', 'resetBtn', 'buzzer', 'rgb', 'pump', 'servoAngle',
-               'integrationVersion')
+               'integrationVersion', 'cnnAlarmSupported', 'cnnActive', 'cnnFire', 'cnnSmoke',
+               'cnnNearFire', 'cnnFireAreaPermille', 'cnnEventId')
 MODES = {'SAFE', 'WARNING', 'ALARM', 'MANUAL', 'RESET'}
 FRESH_MS = 15000
 COMMAND_TTL_MS = 10000
@@ -149,6 +150,11 @@ class FirebaseREST:
         # Replace the command object so old pump/manual/reset flags never leak into a later command.
         self.request(self.config['databaseURL'] + '/commands.json?auth=' + urllib.parse.quote(self.token), 'PUT', command)
 
+    def send_cnn_alarm(self, payload):
+        self.ensure_token()
+        return self.request(self.config['databaseURL'] + '/cnn_alarm/latest.json?auth=' +
+                            urllib.parse.quote(self.token), 'PUT', payload)
+
 
 class DeviceSession:
     def __init__(self):
@@ -202,6 +208,8 @@ class DeviceService:
         self.worker = None
         from camera_monitor import CameraMonitor
         self.camera_monitor = CameraMonitor(self)
+        from cnn_alarm import CNNAlarmBridge
+        self.cnn_alarm = CNNAlarmBridge(self, start_worker=start_worker)
         self.camera_worker = None
         if start_worker:
             self.worker = threading.Thread(target=self.run, daemon=True, name='device-poll')
@@ -221,6 +229,7 @@ class DeviceService:
         kind = payload.get('mode')
         if kind not in ('offline', 'mock', 'firebase'):
             raise DeviceError('Nguồn ESP không hợp lệ.')
+        self.cnn_alarm.disconnect(key)
         session = self.session(key)
         with session.lock:
             session.kind, session.client, session.sensor = 'offline', None, None
@@ -296,7 +305,9 @@ class DeviceService:
     def state(self, key):
         session = self.session(key)
         with session.lock:
-            return session.public()
+            state = session.public()
+        state['cnn_alarm'] = self.cnn_alarm.status(key)
+        return state
 
     def arm(self, key, enabled):
         if type(enabled) is not bool:
@@ -376,6 +387,7 @@ class DeviceService:
                         self.poll(session)
 
     def close(self):
+        self.cnn_alarm.close()
         self.stopped.set()
         if self.worker:
             self.worker.join(timeout=8)

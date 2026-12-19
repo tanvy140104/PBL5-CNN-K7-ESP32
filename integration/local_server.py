@@ -14,6 +14,7 @@ from http.cookies import SimpleCookie
 from pathlib import Path
 
 from device_service import DeviceError, DeviceService, EventStore, load_firebase_config
+from cnn_alarm import NEAR_AREA_RATIO, CONFIRM_FRAMES, ALARM_TTL_MS
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = Path(__file__).resolve().parent
@@ -213,6 +214,8 @@ def make_server(port, detector=None, devices=None, configured_login=None):
                                      'local_inference_available': detector is not None,
                                      'hardware_connected': device['connection'] == 'firebase' and device['online'],
                                      'device_online': device['online'],
+                                     'cnn_esp_bridge': {'version': 1, 'near_area_ratio': NEAR_AREA_RATIO,
+                                                        'live_confirm_frames': CONFIRM_FRAMES, 'ttl_ms': ALARM_TTL_MS},
                                      'integration_version': 2})
             elif self.path == '/api/device':
                 self.send_data(200, devices.state(self.session_key()))
@@ -228,7 +231,7 @@ def make_server(port, detector=None, devices=None, configured_login=None):
             if not self.valid_host() or (origin and origin != 'http://' + self.headers.get('Host', '')):
                 self.send_data(403, {'error': 'Local origin only'})
                 return
-            if self.path in ('/api/device/connect', '/api/device/connect-configured', '/api/device/arm', '/api/device/scenario', '/api/device/command'):
+            if self.path in ('/api/cnn/stop', '/api/device/connect', '/api/device/connect-configured', '/api/device/arm', '/api/device/scenario', '/api/device/command'):
                 try:
                     length = int(self.headers.get('Content-Length', '0'))
                     if not 0 < length <= 16384 or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
@@ -237,7 +240,9 @@ def make_server(port, detector=None, devices=None, configured_login=None):
                     if not isinstance(payload, dict):
                         raise DeviceError('Yêu cầu phải là JSON object.')
                     key = self.session_key()
-                    if self.path.endswith('/connect-configured'):
+                    if self.path == '/api/cnn/stop':
+                        state = devices.cnn_alarm.stop(key, payload.get('stream'))
+                    elif self.path.endswith('/connect-configured'):
                         state = devices.connect(key, configured_login())
                     elif self.path.endswith('/connect'):
                         state = devices.connect(key, payload)
@@ -278,10 +283,15 @@ def make_server(port, detector=None, devices=None, configured_login=None):
                     raise ValueError('Dữ liệu ảnh chưa đầy đủ.')
                 sensitivity=self.headers.get('X-AI-Sensitivity','balanced')
                 if sensitivity not in ('balanced','sensitive'):raise ValueError('Invalid sensitivity mode')
-                result = detector.infer(data,sensitivity='sensitive') if sensitivity=='sensitive' else detector.infer(data)
                 source = self.headers.get('X-AI-Source', 'image')
                 if source not in ('image', 'video', 'webcam'):
                     source = 'image'
+                ticket = devices.cnn_alarm.begin(self.session_key(), self.headers.get('X-AI-Stream', 'legacy'))
+                if ticket is None:
+                    self.send_data(409, {'error': 'Nguồn CNN đã dừng. Hãy mở nguồn ảnh mới.'})
+                    return
+                result = detector.infer(data,sensitivity='sensitive') if sensitivity=='sensitive' else detector.infer(data)
+                result['hardware_alarm'] = devices.cnn_alarm.submit(ticket, result, source)
                 devices.store.add('ai', 'detection', result['mode'],
                                   {key: value for key, value in result.items() if key != 'image_base64'} | {'input_source': source})
                 self.send_data(200, result)
